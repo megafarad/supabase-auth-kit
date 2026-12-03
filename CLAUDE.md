@@ -17,7 +17,7 @@ This file is deliberately thin. Each area documents itself in a nested `CLAUDE.m
 | File | Covers |
 | --- | --- |
 | `apps/installer/CLAUDE.md` | The published core package: local Supabase stack, the generate-never-hand-write migration pipeline, the consumer-facing installer bin, packaging |
-| `apps/installer/supabase/CLAUDE.md` | **The `authz` model** — multi-tenancy, principals and identity claiming, roles/scopes and shadowing, built-ins, inheritance, the physical data model, the access posture and the function inventory, and the open design questions |
+| `apps/installer/supabase/CLAUDE.md` | **The `authz` model** — multi-tenancy, principals and identity claiming, roles/scopes and shadowing, built-ins, inheritance, the physical data model, the access posture, the rules the write functions enforce, and the open design questions. Per-function reasoning lives in the header comments in `schemas/001_auth_kit_functions.sql` |
 | `packages/core/CLAUDE.md` | **Framework-agnostic core** — the database seam, JWT verification, fail-closed rules, the write API |
 | `packages/express/CLAUDE.md` | Express middleware adapter |
 | `packages/fastify/CLAUDE.md` | Fastify plugin adapter |

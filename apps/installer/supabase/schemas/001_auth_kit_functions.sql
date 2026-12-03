@@ -5,6 +5,11 @@
 -- created only in a migration -- db diff builds its shadow database from the same Supabase
 -- base image, so auth objects are compared like any other, and a trigger that exists only
 -- in migration history shows up in every subsequent diff as a drop.
+--
+-- Each function's reasoning lives in the comment block above its `create or replace`. Keep it
+-- there: a comment inside a $$ body is part of the function's source, so editing one makes
+-- db diff emit a migration that redefines the function. Comments outside the body are not
+-- stored and never reach a migration.
 
 -- Canonical hash behind authz.users.email_id. char(64) is SHA-256 hex; PG11+ has sha256()
 -- in pg_catalog, so there is no pgcrypto dependency. Lowercased and trimmed -- provisioning
@@ -227,10 +232,11 @@ comment on function authz.provision_admin(text) is
 -- Resolution
 --
 -- Defined once here so the RLS policies and both framework adapters share one traversal
--- rather than reimplementing it. Everything below is SECURITY DEFINER because the authz
--- tables have RLS enabled with no policies; the owner bypasses RLS, so these functions are
--- the only sanctioned read path. The authz schema is not in [api] schemas, so none of this
--- is reachable through PostgREST.
+-- rather than reimplementing it. Everything below is SECURITY DEFINER (bindings_in_force
+-- excepted, see its header) because the authz tables have RLS enabled and the owner bypasses
+-- it, so these functions are the only sanctioned read path. PostgREST reaches authz only as
+-- service_role, and only the functions explicitly granted to it in the rpc privileges
+-- migration; nothing here is granted to anon or authenticated.
 -- ---------------------------------------------------------------------------------------
 
 -- The master tenant, or null if the bootstrap has not run. Null propagates into has_scope()
@@ -662,6 +668,13 @@ comment on function authz.list_audit_logs(uuid, uuid, uuid, text, text, uuid, te
 -- since has_scope(null, ...) is false. Naming some real principal instead would put a lie in
 -- the audit row. So authority here is holding the server's credentials, which is what
 -- provision_admin and reclaim_identity already rely on under posture A.
+--
+-- An authz.audit.prune scope was considered and rejected. admin takes every authz.% scope by
+-- a select in the bootstrap, and tenant_admin takes the same set minus authz.users.write, so
+-- a new scope would land in every workspace owner's hands unless explicitly excluded -- and a
+-- tenant admin who can prune can erase the record of their own actions. No scope means no
+-- seeding change and no delegation path. Adding one later is possible; removing one that
+-- shipped is not.
 --
 -- Unlike those two it *is* granted to service_role, because a supabase-js deployment has no
 -- other way to reach it and would otherwise have no retention at all. That grants nothing new:
